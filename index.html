@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Расходы компании</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <p class="eyebrow">Учёт расходов</p>
+      <h1>Расходы компании</h1>
+      <p class="intro">Добавляйте траты и следите за итогом месяца.</p>
+    </header>
+
+    <section class="card" aria-labelledby="form-title">
+      <h2 id="form-title">Новая трата</h2>
+      <form id="expense-form" novalidate>
+        <div class="field">
+          <label for="category">Категория</label>
+          <select id="category" name="category" required>
+            <option value="">Выберите категорию</option>
+            <option>Еда</option>
+            <option>Одежда</option>
+            <option>Досуг</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="amount">Сумма, тенге</label>
+          <input id="amount" name="amount" type="text" inputmode="numeric" placeholder="Например, 1200" required aria-describedby="amount-hint">
+          <p class="hint" id="amount-hint">Целое число больше 0</p>
+        </div>
+        <div class="field">
+          <label for="date">Дата</label>
+          <input id="date" name="date" type="date" required>
+        </div>
+        <p id="error" class="error" role="alert" hidden></p>
+        <button type="submit">Добавить</button>
+        <p id="status" class="status" role="status"></p>
+      </form>
+    </section>
+
+    <section class="card" aria-labelledby="list-title">
+      <div class="section-heading">
+        <h2 id="list-title">Все траты</h2>
+        <span class="badge" id="count">0</span>
+      </div>
+      <p id="empty" class="empty">Пока нет трат. Добавьте первую.</p>
+      <ul id="expense-list" class="expense-list"></ul>
+    </section>
+
+    <footer class="total" aria-live="polite" aria-atomic="true">
+      <h2>Итого за текущий месяц</h2>
+      <p id="month" class="month"></p>
+      <p id="total" class="total-amount">0 тенге</p>
+    </footer>
+  </main>
+</body>
+</html>

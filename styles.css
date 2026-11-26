@@ -1,0 +1,48 @@
+:root {
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: #172d2a;
+  background: #f2f5f3;
+  font-synthesis: none;
+  line-height: 1.5;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+.page { width: min(100% - 32px, 680px); margin: 0 auto; padding: 40px 0; }
+header { margin-bottom: 28px; }
+.eyebrow { margin: 0 0 8px; color: #34685c; font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+h1 { margin: 0; font-size: clamp(27px, 6vw, 36px); line-height: 1.2; letter-spacing: -.03em; }
+.intro { margin: 12px 0 0; color: #53665e; }
+h2 { margin: 0; font-size: 20px; line-height: 1.35; }
+.card { margin-bottom: 20px; padding: 24px; border: 1px solid #dbe4df; border-radius: 18px; background: #fff; }
+form { margin-top: 24px; }
+.field { margin-bottom: 18px; min-width: 0; }
+label { display: block; margin-bottom: 7px; font-size: 14px; font-weight: 650; }
+input, select, button { width: 100%; min-width: 0; min-height: 48px; border-radius: 9px; font: inherit; }
+input, select { display: block; padding: 10px 12px; border: 1px solid #a6b8ad; background: #fff; color: #172d2a; }
+input[type="date"] { min-height: 48px; appearance: none; }
+input[aria-invalid="true"], select[aria-invalid="true"] { border-color: #ad2424; }
+:focus-visible { outline: 3px solid #6cae98; outline-offset: 3px; }
+button { padding: 11px 16px; border: 0; background: #21644f; color: #fff; font-weight: 700; cursor: pointer; }
+button:hover { background: #174c3c; }
+.hint { margin: 6px 0 0; font-size: 13px; color: #586c62; }
+.error { margin: 0 0 16px; padding: 12px; background: #fff0ed; border-radius: 8px; color: #962222; }
+.status { margin: 10px 0 0; font-size: 14px; color: #21644f; }
+.status:empty { display: none; }
+.section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.badge { padding: 2px 10px; background: #edf3ef; border-radius: 20px; color: #466455; font-size: 14px; }
+.empty { margin: 22px 0 0; color: #586c62; }
+.expense-list { margin: 12px 0 0; padding: 0; list-style: none; }
+.expense { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 4px 12px; padding: 16px 0; border-bottom: 1px solid #e6ece8; }
+.expense:last-child { border-bottom: 0; padding-bottom: 0; }
+.expense-category { font-weight: 650; }
+.expense-amount { grid-column: 2; grid-row: 1 / 3; text-align: right; font-weight: 650; overflow-wrap: anywhere; }
+.expense-date { color: #586c62; font-size: 14px; }
+.total { padding: 24px; border-radius: 18px; background: #173f33; color: #fff; }
+.total h2 { font-size: 17px; }
+.month { margin: 6px 0 0; color: #c4d9cf; font-size: 14px; }
+.total-amount { margin: 16px 0 0; font-size: clamp(26px, 6vw, 36px); font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+@media (max-width: 420px) {
+  .page { padding-top: 28px; }
+  .card, .total { padding: 20px; }
+}
