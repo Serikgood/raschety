@@ -26,7 +26,7 @@ function validDate(value) {
 }
 
 function money(value) {
-  return `${String(value).replace(/\B(?=(\d{3})+(?!\d))/g, " ")} тенге`;
+  return `${String(value).replace(/\B(?=(\d{3})+(?!\d))/g, " ")} $`;
 }
 
 function showError(message, input) {
@@ -92,7 +92,7 @@ form.addEventListener("submit", event => {
   const rawAmount = amountInput.value.trim();
   const amount = Number(rawAmount);
   if (!/^\d+$/.test(rawAmount) || !Number.isSafeInteger(amount) || amount <= 0) {
-    return showError("Введите сумму целым числом от 1 до 9 007 199 254 740 991 тенге.", amountInput);
+    return showError("Введите сумму целым числом от 1 до 9 007 199 254 740 991 $.", amountInput);
   }
   if (!validDate(dateInput.value)) return showError("Укажите корректную дату.", dateInput);
   if (!storageReady) return showError("Хранилище недоступно. Обновите страницу и попробуйте снова.");
