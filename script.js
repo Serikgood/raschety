@@ -39,6 +39,48 @@ function showError(message, input) {
   }
 }
 
+function renderYears() {
+  const years = new Map();
+  for (const expense of expenses) {
+    const year = expense.date.slice(0, 4);
+    if (!years.has(year)) years.set(year, Array(12).fill(0n));
+    years.get(year)[Number(expense.date.slice(5, 7)) - 1] += BigInt(expense.amount);
+  }
+
+  const summaries = document.querySelector("#year-summaries");
+  summaries.replaceChildren();
+  document.querySelector("#years-empty").hidden = years.size > 0;
+  for (const year of [...years.keys()].sort().reverse()) {
+    const months = years.get(year);
+    const block = document.createElement("section");
+    block.className = "year-summary";
+    const heading = document.createElement("h3");
+    heading.id = `year-${year}`;
+    heading.textContent = year;
+    block.setAttribute("aria-labelledby", heading.id);
+    const total = document.createElement("p");
+    total.className = "year-total";
+    const label = document.createElement("span");
+    label.textContent = "Всего за год";
+    const amount = document.createElement("strong");
+    amount.textContent = money(months.reduce((sum, value) => sum + value, 0n));
+    total.append(label, amount);
+    const monthList = document.createElement("dl");
+    monthList.className = "month-totals";
+    months.forEach((value, index) => {
+      const row = document.createElement("div");
+      const month = document.createElement("dt");
+      month.textContent = `${String(index + 1).padStart(2, "0")}.${year}`;
+      const amount = document.createElement("dd");
+      amount.textContent = money(value);
+      row.append(month, amount);
+      monthList.append(row);
+    });
+    block.append(heading, total, monthList);
+    summaries.append(block);
+  }
+}
+
 function render() {
   list.replaceChildren();
   for (const expense of expenses) {
@@ -64,6 +106,7 @@ function render() {
   document.querySelector("#month").textContent = month.split("-").reverse().join(".");
   document.querySelector("#count").textContent = String(expenses.length);
   document.querySelector("#empty").hidden = expenses.length > 0;
+  renderYears();
 }
 
 dateInput.value = localDate(new Date());
