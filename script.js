@@ -39,22 +39,46 @@ function showError(message, input) {
   }
 }
 
-function renderCategories() {
-  const totals = new Map(categories.map(category => [category, 0n]));
+function renderMonths() {
+  const months = new Map();
   for (const expense of expenses) {
-    totals.set(expense.category, totals.get(expense.category) + BigInt(expense.amount));
+    const month = expense.date.slice(0, 7);
+    if (!months.has(month)) months.set(month, { total: 0n, days: new Set() });
+    const summary = months.get(month);
+    summary.total += BigInt(expense.amount);
+    summary.days.add(expense.date);
   }
 
-  const summaries = document.querySelector("#category-totals");
+  const summaries = document.querySelector("#month-summaries");
   summaries.replaceChildren();
-  for (const category of categories) {
-    const row = document.createElement("div");
-    const label = document.createElement("dt");
-    label.textContent = category;
-    const amount = document.createElement("dd");
-    amount.textContent = money(totals.get(category));
-    row.append(label, amount);
-    summaries.append(row);
+  document.querySelector("#months-empty").hidden = months.size > 0;
+  for (const month of [...months.keys()].sort().reverse()) {
+    const summary = months.get(month);
+    const dayCount = BigInt(summary.days.size);
+    // Round positive averages exactly, including totals above Number.MAX_SAFE_INTEGER.
+    const average = (summary.total + dayCount / 2n) / dayCount;
+    const block = document.createElement("section");
+    block.className = "month-summary";
+    const heading = document.createElement("h3");
+    heading.id = `month-${month}`;
+    heading.textContent = month.split("-").reverse().join(".");
+    block.setAttribute("aria-labelledby", heading.id);
+    const totals = document.createElement("dl");
+    totals.className = "month-summary-totals";
+    for (const [label, value] of [["Всего", summary.total], ["В среднем за день", average]]) {
+      const row = document.createElement("div");
+      const name = document.createElement("dt");
+      name.textContent = label;
+      const amount = document.createElement("dd");
+      amount.textContent = money(value);
+      row.append(name, amount);
+      totals.append(row);
+    }
+    const hint = document.createElement("p");
+    hint.className = "hint";
+    hint.textContent = "Только дни с тратами";
+    block.append(heading, totals, hint);
+    summaries.append(block);
   }
 }
 
@@ -83,7 +107,7 @@ function render() {
   document.querySelector("#month").textContent = month.split("-").reverse().join(".");
   document.querySelector("#count").textContent = String(expenses.length);
   document.querySelector("#empty").hidden = expenses.length > 0;
-  renderCategories();
+  renderMonths();
 }
 
 dateInput.value = localDate(new Date());
