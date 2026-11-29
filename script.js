@@ -9,6 +9,7 @@ const dateInput = document.querySelector("#date");
 const error = document.querySelector("#error");
 const status = document.querySelector("#status");
 const list = document.querySelector("#expense-list");
+const openMonths = new Set();
 let expenses = [];
 let storageReady = true;
 
@@ -43,10 +44,10 @@ function renderMonths() {
   const months = new Map();
   for (const expense of expenses) {
     const month = expense.date.slice(0, 7);
-    if (!months.has(month)) months.set(month, { total: 0n, days: new Set() });
+    if (!months.has(month)) months.set(month, { total: 0n, days: new Map() });
     const summary = months.get(month);
     summary.total += BigInt(expense.amount);
-    summary.days.add(expense.date);
+    summary.days.set(expense.date, (summary.days.get(expense.date) || 0n) + BigInt(expense.amount));
   }
 
   const summaries = document.querySelector("#month-summaries");
@@ -61,7 +62,13 @@ function renderMonths() {
     block.className = "month-summary";
     const heading = document.createElement("h3");
     heading.id = `month-${month}`;
-    heading.textContent = month.split("-").reverse().join(".");
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "month-toggle";
+    toggle.textContent = month.split("-").reverse().join(".");
+    toggle.setAttribute("aria-expanded", String(openMonths.has(month)));
+    toggle.setAttribute("aria-controls", `days-${month}`);
+    heading.append(toggle);
     block.setAttribute("aria-labelledby", heading.id);
     const totals = document.createElement("dl");
     totals.className = "month-summary-totals";
@@ -77,7 +84,37 @@ function renderMonths() {
     const hint = document.createElement("p");
     hint.className = "hint";
     hint.textContent = "Только дни с тратами";
-    block.append(heading, totals, hint);
+    const days = document.createElement("ul");
+    days.id = `days-${month}`;
+    days.className = "day-totals";
+    days.hidden = !openMonths.has(month);
+    for (const date of [...summary.days.keys()].sort().reverse()) {
+      const value = summary.days.get(date);
+      const row = document.createElement("li");
+      row.className = "day-total";
+      const label = document.createElement("time");
+      label.dateTime = date;
+      label.textContent = date.split("-").reverse().join(".");
+      const amount = document.createElement("strong");
+      amount.textContent = money(value);
+      row.append(label, amount);
+      // Compare without rounding or converting exact totals to Number.
+      if (value * dayCount > summary.total) {
+        row.className += " above-average";
+        const warning = document.createElement("span");
+        warning.className = "day-warning";
+        warning.textContent = "Выше среднего";
+        row.append(warning);
+      }
+      days.append(row);
+    }
+    toggle.addEventListener("click", () => {
+      if (openMonths.has(month)) openMonths.delete(month);
+      else openMonths.add(month);
+      days.hidden = !openMonths.has(month);
+      toggle.setAttribute("aria-expanded", String(!days.hidden));
+    });
+    block.append(heading, totals, hint, days);
     summaries.append(block);
   }
 }
