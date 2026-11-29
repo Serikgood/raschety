@@ -10,6 +10,7 @@ const error = document.querySelector("#error");
 const status = document.querySelector("#status");
 const list = document.querySelector("#expense-list");
 const openMonths = new Set();
+const openDays = new Set();
 let expenses = [];
 let storageReady = true;
 
@@ -40,6 +41,23 @@ function showError(message, input) {
   }
 }
 
+function createExpenseRow(expense) {
+  const row = document.createElement("li");
+  row.className = "expense";
+  const category = document.createElement("span");
+  category.className = "expense-category";
+  category.textContent = expense.category;
+  const amount = document.createElement("span");
+  amount.className = "expense-amount";
+  amount.textContent = money(expense.amount);
+  const date = document.createElement("time");
+  date.className = "expense-date";
+  date.dateTime = expense.date;
+  date.textContent = expense.date.split("-").reverse().join(".");
+  row.append(category, amount, date);
+  return row;
+}
+
 function renderMonths() {
   const months = new Map();
   for (const expense of expenses) {
@@ -47,7 +65,10 @@ function renderMonths() {
     if (!months.has(month)) months.set(month, { total: 0n, days: new Map() });
     const summary = months.get(month);
     summary.total += BigInt(expense.amount);
-    summary.days.set(expense.date, (summary.days.get(expense.date) || 0n) + BigInt(expense.amount));
+    if (!summary.days.has(expense.date)) summary.days.set(expense.date, { total: 0n, expenses: [] });
+    const day = summary.days.get(expense.date);
+    day.total += BigInt(expense.amount);
+    day.expenses.push(expense);
   }
 
   const summaries = document.querySelector("#month-summaries");
@@ -89,23 +110,40 @@ function renderMonths() {
     days.className = "day-totals";
     days.hidden = !openMonths.has(month);
     for (const date of [...summary.days.keys()].sort().reverse()) {
-      const value = summary.days.get(date);
+      const day = summary.days.get(date);
       const row = document.createElement("li");
       row.className = "day-total";
+      const dayToggle = document.createElement("button");
+      dayToggle.type = "button";
+      dayToggle.className = "day-toggle";
+      dayToggle.setAttribute("aria-expanded", String(openDays.has(date)));
+      dayToggle.setAttribute("aria-controls", `expenses-${date}`);
       const label = document.createElement("time");
       label.dateTime = date;
       label.textContent = date.split("-").reverse().join(".");
       const amount = document.createElement("strong");
-      amount.textContent = money(value);
-      row.append(label, amount);
+      amount.textContent = money(day.total);
+      dayToggle.append(label, amount);
       // Compare without rounding or converting exact totals to Number.
-      if (value * dayCount > summary.total) {
-        row.className += " above-average";
+      if (day.total * dayCount > summary.total) {
+        dayToggle.className += " above-average";
         const warning = document.createElement("span");
         warning.className = "day-warning";
         warning.textContent = "Выше среднего";
-        row.append(warning);
+        dayToggle.append(warning);
       }
+      const dayExpenses = document.createElement("ul");
+      dayExpenses.id = `expenses-${date}`;
+      dayExpenses.className = "expense-list day-expenses";
+      dayExpenses.hidden = !openDays.has(date);
+      for (const expense of day.expenses) dayExpenses.append(createExpenseRow(expense));
+      dayToggle.addEventListener("click", () => {
+        if (openDays.has(date)) openDays.delete(date);
+        else openDays.add(date);
+        dayExpenses.hidden = !openDays.has(date);
+        dayToggle.setAttribute("aria-expanded", String(!dayExpenses.hidden));
+      });
+      row.append(dayToggle, dayExpenses);
       days.append(row);
     }
     toggle.addEventListener("click", () => {
@@ -122,20 +160,7 @@ function renderMonths() {
 function render() {
   list.replaceChildren();
   for (const expense of expenses) {
-    const row = document.createElement("li");
-    row.className = "expense";
-    const category = document.createElement("span");
-    category.className = "expense-category";
-    category.textContent = expense.category;
-    const amount = document.createElement("span");
-    amount.className = "expense-amount";
-    amount.textContent = money(expense.amount);
-    const date = document.createElement("time");
-    date.className = "expense-date";
-    date.dateTime = expense.date;
-    date.textContent = expense.date.split("-").reverse().join(".");
-    row.append(category, amount, date);
-    list.append(row);
+    list.append(createExpenseRow(expense));
   }
   const month = localDate(new Date()).slice(0, 7);
   // BigInt keeps totals exact even when many individually safe amounts add up.

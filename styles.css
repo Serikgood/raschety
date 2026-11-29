@@ -49,10 +49,15 @@ button:hover { background: #174c3c; }
 .month-summary-totals > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: baseline; padding: 8px 0; }
 .month-summary-totals dd { margin: 0; text-align: right; font-weight: 650; overflow-wrap: anywhere; }
 .day-totals { margin: 16px 0 0; padding: 0; list-style: none; }
-.day-total { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 12px; padding: 12px 0; border-top: 1px solid #e6ece8; }
-.day-total strong { text-align: right; overflow-wrap: anywhere; }
-.above-average { color: #ad2424; }
+.day-total { padding: 6px 0; border-top: 1px solid #e6ece8; }
+.day-toggle { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 14px; gap: 4px 8px; align-items: baseline; padding: 10px 8px; background: #fff; color: #172d2a; text-align: left; font-weight: 400; }
+.day-toggle:hover { background: #f2f5f3; }
+.day-toggle::after { content: "+"; grid-column: 3; grid-row: 1; text-align: center; }
+.day-toggle[aria-expanded="true"]::after { content: "−"; }
+.day-toggle strong { text-align: right; overflow-wrap: anywhere; }
+.day-toggle.above-average { color: #ad2424; }
 .day-warning { grid-column: 1 / -1; font-size: 13px; }
+.day-expenses { margin: 4px 0 12px; padding-left: 12px; border-left: 2px solid #dbe4df; }
 .total { padding: 24px; border-radius: 18px; background: #173f33; color: #fff; }
 .total h2 { font-size: 17px; }
 .month { margin: 6px 0 0; color: #c4d9cf; font-size: 14px; }
