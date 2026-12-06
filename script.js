@@ -1,6 +1,7 @@
 "use strict";
 
 const STORAGE_KEY = "company-expenses-v1";
+const EXPENSE_KEY_PREFIX = `${STORAGE_KEY}:`;
 const categories = ["Еда", "Одежда", "Досуг"];
 const form = document.querySelector("#expense-form");
 const categoryInput = document.querySelector("#category");
@@ -172,14 +173,32 @@ function render() {
   renderMonths();
 }
 
-dateInput.value = localDate(new Date());
-try {
+function validExpense(item) {
+  return item && categories.includes(item.category) && Number.isSafeInteger(item.amount) && item.amount > 0 && validDate(item.date);
+}
+
+function readExpenses() {
   const stored = localStorage.getItem(STORAGE_KEY);
   const parsed = stored === null ? [] : JSON.parse(stored);
-  if (!Array.isArray(parsed) || !parsed.every(item => item && categories.includes(item.category) && Number.isSafeInteger(item.amount) && item.amount > 0 && validDate(item.date))) {
+  if (!Array.isArray(parsed) || !parsed.every(validExpense)) {
     throw new Error("Invalid stored expenses");
   }
-  expenses = parsed;
+  const keys = Object.keys(localStorage).filter(key => key.startsWith(EXPENSE_KEY_PREFIX)).sort();
+  for (const key of keys) {
+    const storedExpense = localStorage.getItem(key);
+    if (storedExpense === null) continue;
+    const expense = JSON.parse(storedExpense);
+    if (!validExpense(expense)) throw new Error("Invalid stored expense");
+    parsed.push(expense);
+  }
+  const lastKey = keys.at(-1);
+  const position = lastKey ? Number(lastKey.slice(EXPENSE_KEY_PREFIX.length).split(":")[0]) : 0;
+  return { entries: parsed, position };
+}
+
+dateInput.value = localDate(new Date());
+try {
+  expenses = readExpenses().entries;
 } catch {
   storageReady = false;
   showError("Не удалось прочитать сохранённые траты. Проверьте доступ к хранилищу браузера и обновите страницу.");
@@ -202,9 +221,15 @@ form.addEventListener("submit", event => {
   }
   if (!validDate(dateInput.value)) return showError("Укажите корректную дату.", dateInput);
   if (!storageReady) return showError("Хранилище недоступно. Обновите страницу и попробуйте снова.");
-  const next = [...expenses, { category: categoryInput.value, amount, date: dateInput.value }];
+  const expense = { category: categoryInput.value, amount, date: dateInput.value };
+  let next;
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    const { entries, position } = readExpenses();
+    next = [...entries, expense];
+    // Each write has its own key, so another tab can save at the same time.
+    const random = crypto.getRandomValues(new Uint32Array(4)).join("-");
+    const key = `${EXPENSE_KEY_PREFIX}${String(position + 1).padStart(16, "0")}:${random}`;
+    localStorage.setItem(key, JSON.stringify(expense));
   } catch {
     return showError("Не удалось сохранить трату. Проверьте свободное место и доступ к хранилищу браузера.");
   }
