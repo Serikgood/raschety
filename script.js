@@ -26,11 +26,22 @@ const dashboardPie = document.querySelector("#dashboard-pie");
 const dashboardLegend = document.querySelector("#dashboard-legend");
 const dashboardTop = document.querySelector("#dashboard-top");
 const dashboardTopEmpty = document.querySelector("#dashboard-top-empty");
+const dashboardTrend = document.querySelector("#dashboard-trend");
+const trendEmpty = document.querySelector("#dashboard-trend-empty");
+const trendPlot = document.querySelector("#dashboard-trend-plot");
+const trendLine = document.querySelector("#dashboard-trend-line");
+const trendMarker = document.querySelector("#dashboard-trend-marker");
+const trendPicker = document.querySelector("#dashboard-trend-picker");
+const trendDay = document.querySelector("#dashboard-trend-day");
+const trendValue = document.querySelector("#dashboard-trend-value");
+const trendValues = document.querySelector("#dashboard-trend-values");
+const dayMilliseconds = 86400000;
 const openMonths = new Set();
 const openDays = new Set();
 let expenses = [];
 let storageReady = true;
 let appliedPeriod = { mode: "month" };
+let trend = null;
 
 function localDate(date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
@@ -180,6 +191,7 @@ function renderDashboard(month = localDate(new Date()).slice(0, 7)) {
   let total = 0n;
   let count = 0n;
   const categoryTotals = new Map();
+  const dailyTotals = new Map();
   for (const expense of expenses) {
     if (mode === "month" && expense.date.slice(0, 7) !== month) continue;
     if (mode === "custom" && (expense.date < start || expense.date > end)) continue;
@@ -187,11 +199,76 @@ function renderDashboard(month = localDate(new Date()).slice(0, 7)) {
     total += amount;
     count += 1n;
     categoryTotals.set(expense.category, (categoryTotals.get(expense.category) ?? 0n) + amount);
+    dailyTotals.set(expense.date, (dailyTotals.get(expense.date) ?? 0n) + amount);
   }
   dashboardTotal.textContent = money(total);
   dashboardAverage.textContent = count ? money((total + count / 2n) / count) : "—";
   dashboardCount.textContent = String(count);
   renderDashboardCategories(categoryTotals, total);
+  renderDashboardTrend(dailyTotals);
+}
+
+function trendDate(day) {
+  return new Date(day * dayMilliseconds).toISOString().slice(0, 10).split("-").reverse().join(".");
+}
+
+function trendX(offset) {
+  return trend.length ? offset / trend.length * 1000 : 500;
+}
+
+function selectTrendDay(offset) {
+  const day = trend.first + offset;
+  const x = trendX(offset);
+  trendDay.value = String(offset);
+  trendMarker.setAttribute("x1", x);
+  trendMarker.setAttribute("x2", x);
+  trendValue.textContent = `${trendDate(day)} — ${money(trend.totals.get(day) ?? 0n)}`;
+  trendDay.setAttribute("aria-valuetext", trendValue.textContent);
+}
+
+function renderDashboardTrend(dailyTotals) {
+  dashboardTrend.hidden = dailyTotals.size === 0;
+  trendEmpty.hidden = !dashboardTrend.hidden;
+  trendValues.replaceChildren();
+  trend = null;
+  if (dashboardTrend.hidden) return;
+
+  const days = [...dailyTotals.keys()].sort().map(date => [Date.parse(date) / dayMilliseconds, dailyTotals.get(date)]);
+  const first = days[0][0];
+  const last = days.at(-1)[0];
+  const max = days.reduce((highest, [, amount]) => amount > highest ? amount : highest, 0n);
+  trend = { first, length: last - first, totals: new Map(days) };
+  document.querySelector("#dashboard-trend-max").textContent = money(max);
+  document.querySelector("#dashboard-trend-start").textContent = trendDate(first);
+  document.querySelector("#dashboard-trend-end").textContent = first === last ? "" : trendDate(last);
+
+  const points = [];
+  const values = [];
+  let previous = first - 1;
+  for (const [day, amount] of days) {
+    const gapStart = previous + 1;
+    const gapEnd = day - 1;
+    if (gapStart <= gapEnd) {
+      points.push(`${trendX(gapStart - first)},180`, `${trendX(gapEnd - first)},180`);
+      const dates = gapStart === gapEnd ? trendDate(gapStart) : `${trendDate(gapStart)}–${trendDate(gapEnd)}`;
+      values.push(`${dates} — 0 $`);
+    }
+    points.push(`${trendX(day - first)},${180 * (1 - Number(amount) / Number(max))}`);
+    values.push(`${trendDate(day)} — ${money(amount)}`);
+    previous = day;
+  }
+  // A zero-length segment with a round cap draws the single-day point.
+  if (!trend.length) points.push(points[0]);
+  trendLine.setAttribute("points", points.join(" "));
+  for (const value of values) {
+    const entry = document.createElement("li");
+    entry.textContent = value;
+    trendValues.append(entry);
+  }
+  trendPicker.hidden = !trend.length;
+  trendMarker.style.display = trend.length ? "" : "none";
+  trendDay.max = String(trend.length);
+  selectTrendDay(0);
 }
 
 function renderDashboardCategories(categoryTotals, total) {
@@ -276,6 +353,16 @@ function readExpenses() {
   const position = lastKey ? Number(lastKey.slice(EXPENSE_KEY_PREFIX.length).split(":")[0]) : 0;
   return { entries: parsed, position };
 }
+
+trendDay.addEventListener("input", () => selectTrendDay(Number(trendDay.value)));
+function inspectTrend(event) {
+  if (!trend) return;
+  const bounds = trendPlot.getBoundingClientRect();
+  const fraction = Math.max(0, Math.min(1, (event.clientX - bounds.left) / bounds.width));
+  selectTrendDay(Math.round(fraction * trend.length));
+}
+trendPlot.addEventListener("pointermove", inspectTrend);
+trendPlot.addEventListener("click", inspectTrend);
 
 dashboardPeriod.value = "month";
 dashboardCustom.hidden = true;

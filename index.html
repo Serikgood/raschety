@@ -95,6 +95,30 @@
         <p id="dashboard-top-empty" class="empty">За этот период нет трат</p>
         <ul id="dashboard-top" class="dashboard-top" hidden></ul>
       </section>
+      <section class="dashboard-block" aria-labelledby="dashboard-trend-title">
+        <h3 id="dashboard-trend-title">Динамика расходов</h3>
+        <p id="dashboard-trend-empty" class="empty">За этот период нет трат</p>
+        <div id="dashboard-trend" hidden>
+          <p id="dashboard-trend-max" class="dashboard-axis"></p>
+          <svg id="dashboard-trend-plot" class="dashboard-trend-plot" viewBox="0 0 1000 180" preserveAspectRatio="none" aria-hidden="true">
+            <polyline id="dashboard-trend-line" fill="none" vector-effect="non-scaling-stroke"></polyline>
+            <line id="dashboard-trend-marker" y1="0" y2="180" vector-effect="non-scaling-stroke"></line>
+          </svg>
+          <div class="dashboard-axis dashboard-trend-dates">
+            <span id="dashboard-trend-start"></span>
+            <span id="dashboard-trend-end"></span>
+          </div>
+          <div id="dashboard-trend-picker">
+            <label for="dashboard-trend-day">День на графике</label>
+            <input id="dashboard-trend-day" type="range" min="0" step="1" aria-describedby="dashboard-trend-value">
+          </div>
+          <p id="dashboard-trend-value" class="dashboard-trend-value" role="status"></p>
+          <details id="dashboard-trend-details">
+            <summary>Суммы по дням</summary>
+            <ul id="dashboard-trend-values"></ul>
+          </details>
+        </div>
+      </section>
     </section>
 
     <section class="card" aria-labelledby="list-title">
