@@ -82,6 +82,19 @@
           <dd id="dashboard-count">0</dd>
         </div>
       </dl>
+      <section class="dashboard-block" aria-labelledby="dashboard-breakdown-title">
+        <h3 id="dashboard-breakdown-title">Расходы по категориям</h3>
+        <p id="dashboard-breakdown-empty" class="empty">За этот период нет трат</p>
+        <div id="dashboard-breakdown" class="dashboard-breakdown" hidden>
+          <div id="dashboard-pie" class="dashboard-pie" aria-hidden="true"></div>
+          <ul id="dashboard-legend" class="dashboard-legend"></ul>
+        </div>
+      </section>
+      <section class="dashboard-block" aria-labelledby="dashboard-top-title">
+        <h3 id="dashboard-top-title">Самая затратная категория</h3>
+        <p id="dashboard-top-empty" class="empty">За этот период нет трат</p>
+        <ul id="dashboard-top" class="dashboard-top" hidden></ul>
+      </section>
     </section>
 
     <section class="card" aria-labelledby="list-title">

@@ -3,6 +3,7 @@
 const STORAGE_KEY = "company-expenses-v1";
 const EXPENSE_KEY_PREFIX = `${STORAGE_KEY}:`;
 const categories = ["Еда", "Одежда", "Досуг"];
+const categoryColors = ["#21644f", "#a95121", "#3d63a2"];
 const form = document.querySelector("#expense-form");
 const categoryInput = document.querySelector("#category");
 const amountInput = document.querySelector("#amount");
@@ -19,6 +20,12 @@ const dashboardError = document.querySelector("#dashboard-error");
 const dashboardTotal = document.querySelector("#dashboard-total");
 const dashboardAverage = document.querySelector("#dashboard-average");
 const dashboardCount = document.querySelector("#dashboard-count");
+const dashboardBreakdown = document.querySelector("#dashboard-breakdown");
+const dashboardBreakdownEmpty = document.querySelector("#dashboard-breakdown-empty");
+const dashboardPie = document.querySelector("#dashboard-pie");
+const dashboardLegend = document.querySelector("#dashboard-legend");
+const dashboardTop = document.querySelector("#dashboard-top");
+const dashboardTopEmpty = document.querySelector("#dashboard-top-empty");
 const openMonths = new Set();
 const openDays = new Set();
 let expenses = [];
@@ -172,15 +179,55 @@ function renderDashboard(month = localDate(new Date()).slice(0, 7)) {
   const { mode, start, end } = appliedPeriod;
   let total = 0n;
   let count = 0n;
+  const categoryTotals = new Map();
   for (const expense of expenses) {
     if (mode === "month" && expense.date.slice(0, 7) !== month) continue;
     if (mode === "custom" && (expense.date < start || expense.date > end)) continue;
-    total += BigInt(expense.amount);
+    const amount = BigInt(expense.amount);
+    total += amount;
     count += 1n;
+    categoryTotals.set(expense.category, (categoryTotals.get(expense.category) ?? 0n) + amount);
   }
   dashboardTotal.textContent = money(total);
   dashboardAverage.textContent = count ? money((total + count / 2n) / count) : "—";
   dashboardCount.textContent = String(count);
+  renderDashboardCategories(categoryTotals, total);
+}
+
+function renderDashboardCategories(categoryTotals, total) {
+  const hasExpenses = total > 0n;
+  dashboardBreakdown.hidden = dashboardTop.hidden = !hasExpenses;
+  dashboardBreakdownEmpty.hidden = dashboardTopEmpty.hidden = hasExpenses;
+  dashboardLegend.replaceChildren();
+  dashboardTop.replaceChildren();
+  if (!hasExpenses) return;
+
+  const max = [...categoryTotals.values()].reduce((highest, amount) => amount > highest ? amount : highest, 0n);
+  let position = 0;
+  let cumulative = 0n;
+  const slices = [];
+  for (const [index, category] of categories.entries()) {
+    const amount = categoryTotals.get(category);
+    if (amount === undefined) continue;
+    const color = categoryColors[index];
+    cumulative += amount;
+    const end = Number(cumulative) / Number(total) * 100;
+    slices.push(`${color} ${position}% ${end}%`);
+    position = end;
+
+    const share = (amount * 1000n + total / 2n) / total;
+    const label = `${category} — ${money(amount)}`;
+    const entry = document.createElement("li");
+    entry.style.setProperty("--category-color", color);
+    entry.textContent = `${label} (${share / 10n},${share % 10n}%)`;
+    dashboardLegend.append(entry);
+    if (amount === max) {
+      const topEntry = document.createElement("li");
+      topEntry.textContent = label;
+      dashboardTop.append(topEntry);
+    }
+  }
+  dashboardPie.style.background = `conic-gradient(${slices.join(", ")})`;
 }
 
 function clearDashboardError() {
