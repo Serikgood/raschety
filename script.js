@@ -10,10 +10,20 @@ const dateInput = document.querySelector("#date");
 const error = document.querySelector("#error");
 const status = document.querySelector("#status");
 const list = document.querySelector("#expense-list");
+const dashboardFilter = document.querySelector("#dashboard-filter");
+const dashboardPeriod = document.querySelector("#dashboard-period");
+const dashboardCustom = document.querySelector("#dashboard-custom");
+const dashboardStart = document.querySelector("#dashboard-start");
+const dashboardEnd = document.querySelector("#dashboard-end");
+const dashboardError = document.querySelector("#dashboard-error");
+const dashboardTotal = document.querySelector("#dashboard-total");
+const dashboardAverage = document.querySelector("#dashboard-average");
+const dashboardCount = document.querySelector("#dashboard-count");
 const openMonths = new Set();
 const openDays = new Set();
 let expenses = [];
 let storageReady = true;
+let appliedPeriod = { mode: "month" };
 
 function localDate(date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
@@ -158,6 +168,29 @@ function renderMonths() {
   }
 }
 
+function renderDashboard(month = localDate(new Date()).slice(0, 7)) {
+  const { mode, start, end } = appliedPeriod;
+  let total = 0n;
+  let count = 0n;
+  for (const expense of expenses) {
+    if (mode === "month" && expense.date.slice(0, 7) !== month) continue;
+    if (mode === "custom" && (expense.date < start || expense.date > end)) continue;
+    total += BigInt(expense.amount);
+    count += 1n;
+  }
+  dashboardTotal.textContent = money(total);
+  dashboardAverage.textContent = count ? money((total + count / 2n) / count) : "—";
+  dashboardCount.textContent = String(count);
+}
+
+function clearDashboardError() {
+  dashboardError.hidden = true;
+  for (const input of [dashboardStart, dashboardEnd]) {
+    input.removeAttribute("aria-invalid");
+    input.removeAttribute("aria-errormessage");
+  }
+}
+
 function render() {
   list.replaceChildren();
   for (const expense of expenses) {
@@ -171,6 +204,7 @@ function render() {
   document.querySelector("#count").textContent = String(expenses.length);
   document.querySelector("#empty").hidden = expenses.length > 0;
   renderMonths();
+  renderDashboard(month);
 }
 
 function validExpense(item) {
@@ -195,6 +229,40 @@ function readExpenses() {
   const position = lastKey ? Number(lastKey.slice(EXPENSE_KEY_PREFIX.length).split(":")[0]) : 0;
   return { entries: parsed, position };
 }
+
+dashboardPeriod.value = "month";
+dashboardCustom.hidden = true;
+dashboardPeriod.addEventListener("change", () => {
+  const mode = dashboardPeriod.value;
+  dashboardCustom.hidden = mode !== "custom";
+  clearDashboardError();
+  if (mode === "custom") return;
+  appliedPeriod = { mode };
+  renderDashboard();
+});
+
+dashboardFilter.addEventListener("submit", event => {
+  event.preventDefault();
+  if (dashboardPeriod.value !== "custom") return;
+  clearDashboardError();
+  const start = dashboardStart.value;
+  const end = dashboardEnd.value;
+  let invalidInput;
+  if (!validDate(start)) invalidInput = dashboardStart;
+  else if (!validDate(end) || start > end) invalidInput = dashboardEnd;
+  if (invalidInput) {
+    dashboardError.textContent = start > end && validDate(start) && validDate(end)
+      ? "Дата окончания раньше даты начала."
+      : "Укажите обе даты.";
+    dashboardError.hidden = false;
+    invalidInput.setAttribute("aria-invalid", "true");
+    invalidInput.setAttribute("aria-errormessage", "dashboard-error");
+    invalidInput.focus();
+    return;
+  }
+  appliedPeriod = { mode: "custom", start, end };
+  renderDashboard();
+});
 
 dateInput.value = localDate(new Date());
 try {

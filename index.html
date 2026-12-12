@@ -42,6 +42,48 @@
       </form>
     </section>
 
+    <section class="card" aria-labelledby="dashboard-title">
+      <h2 id="dashboard-title">Дашборд расходов</h2>
+      <form id="dashboard-filter" novalidate>
+        <div class="field">
+          <label for="dashboard-period">Период</label>
+          <select id="dashboard-period">
+            <option value="month">Текущий месяц</option>
+            <option value="all">Всё время</option>
+            <option value="custom">Свой период</option>
+          </select>
+        </div>
+        <div id="dashboard-custom" hidden>
+          <div class="dashboard-dates">
+            <div class="field">
+              <label for="dashboard-start">С даты</label>
+              <input id="dashboard-start" type="date" required>
+            </div>
+            <div class="field">
+              <label for="dashboard-end">По дату</label>
+              <input id="dashboard-end" type="date" required>
+            </div>
+          </div>
+          <p id="dashboard-error" class="error" role="alert" hidden></p>
+          <button type="submit">Применить</button>
+        </div>
+      </form>
+      <dl class="dashboard-metrics" aria-live="polite" aria-atomic="true">
+        <div>
+          <dt>Всего расходов</dt>
+          <dd id="dashboard-total">0 $</dd>
+        </div>
+        <div>
+          <dt>Средний чек</dt>
+          <dd id="dashboard-average">—</dd>
+        </div>
+        <div>
+          <dt>Покупок</dt>
+          <dd id="dashboard-count">0</dd>
+        </div>
+      </dl>
+    </section>
+
     <section class="card" aria-labelledby="list-title">
       <div class="section-heading">
         <h2 id="list-title">Все траты</h2>

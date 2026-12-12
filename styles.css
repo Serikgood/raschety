@@ -62,7 +62,13 @@ button:hover { background: #174c3c; }
 .total h2 { font-size: 17px; }
 .month { margin: 6px 0 0; color: #c4d9cf; font-size: 14px; }
 .total-amount { margin: 16px 0 0; font-size: clamp(26px, 6vw, 36px); font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+.dashboard-dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.dashboard-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 20px 0 0; }
+.dashboard-metrics > div { padding: 12px; border: 1px solid #dbe4df; border-radius: 9px; background: #edf3ef; }
+.dashboard-metrics dt { color: #466455; font-size: 14px; }
+.dashboard-metrics dd { margin: 4px 0 0; font-size: 22px; font-weight: 700; overflow-wrap: anywhere; }
 @media (max-width: 420px) {
   .page { padding-top: 28px; }
   .card, .total { padding: 20px; }
+  .dashboard-dates, .dashboard-metrics { grid-template-columns: minmax(0, 1fr); }
 }
